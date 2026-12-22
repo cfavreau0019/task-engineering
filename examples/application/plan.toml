@@ -1,0 +1,82 @@
+format = 1
+
+[plan]
+id = "catalog/entries"
+goal = "Establish that users can manage saved entries."
+
+[[documents]]
+id = "spec"
+path = "brief.md"
+
+[[input]]
+id = "catalog"
+role = "subject"
+description = "A catalog application supplied as a checkout or archive."
+
+[[task]]
+id = "start"
+goal = "Open a usable empty catalog."
+gate = ["start.empty"]
+
+[[task.criterion]]
+id = "start.empty"
+description = "The catalog opens and lists zero entries on fresh storage."
+requirements = ["spec:start"]
+verification = "code"
+
+[[task.criterion]]
+id = "start.title"
+description = "The catalog title is visible on opening."
+requirements = ["spec:start"]
+verification = "code"
+
+[[task]]
+id = "entries"
+goal = "Manage entries."
+depends_on = ["start"]
+
+[[task]]
+id = "save"
+parent = "entries"
+goal = "Persist an entry, leaving its identifier and original value for later tasks."
+
+[[task.criterion]]
+id = "save.read"
+description = "Reading the identifier returned by save yields the original value."
+requirements = ["spec:save"]
+verification = "code"
+
+[[task]]
+id = "changes"
+parent = "entries"
+goal = "Change an existing entry."
+
+[[task]]
+id = "edit"
+parent = "changes"
+goal = "Update a saved entry."
+state_from = "save"
+
+[[task.criterion]]
+id = "edit.value"
+description = "The new value is readable under the same identifier."
+requirements = ["spec:edit"]
+verification = "code"
+
+[[task]]
+id = "delete"
+parent = "changes"
+goal = "Remove a saved entry."
+state_from = "save"
+
+[[task.criterion]]
+id = "delete.absent"
+description = "After deletion the original identifier no longer resolves to an entry."
+requirements = ["spec:delete"]
+verification = "code"
+
+[[task]]
+id = "archive"
+parent = "entries"
+goal = "Preserve a future archive of deleted entries."
+status = "planned"

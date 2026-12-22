@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+
+# Your own plans and requirements, and the outputs of skill test runs
+/plans/
+/skill-tests/
