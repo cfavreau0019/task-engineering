@@ -75,7 +75,7 @@ Have the criteria reviewed with `criteria-rubric.toml`. Then return the draft pa
 
 ## Who reviews
 
-The planner checks its own work first, but that isn’t an independent review. The review should come from someone who didn’t write the plan: a person, or an agent in a fresh session. Give the reviewer the draft and the original requirements. Don’t show the planner’s notes until the reviewer has listed the obligations for themselves, because a shared list hides shared omissions.
+The planner checks its own work first, but that isn’t an independent review. The review should come from someone who didn’t write the plan: a person, or an agent in a fresh session. Give the reviewer only the original requirements at first, and have them list the obligations in writing. Then give them the draft and the planner’s notes. Seeing either one earlier would hide shared omissions.
 
 Any entry at level 0 must be fixed before asking the owner to approve. Report entries at level 1 to the owner. Never average the entries into one score, because a high average can hide a lost obligation.
 
