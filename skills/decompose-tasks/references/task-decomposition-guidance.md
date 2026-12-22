@@ -65,7 +65,7 @@ Resume the draft only if its structure approval still matches. Add one criterion
 | `judge` | Interpretation needs a rubric. Name the rubric reference. Use a pass mark only when the requirement warrants a binary verdict, and say in the description what the score measures. Without a pass mark, report the score separately. |
 | `review` | A person must settle the question. Pending review cannot count as success or unlock downstream work. |
 
-A leaf can mix methods. For each decision consider an alternative valid solution, a plausible near miss and missing evidence. Ensure the first can succeed, the second fails for the intended reason and the last remains inconclusive unless a requirement says otherwise. Author the criterion before seeing the candidate. Actual checks, judge instructions and any mapping to commands or fields are later work.
+A leaf can mix methods. For each decision consider an alternative valid solution, a plausible near miss and missing evidence. Ensure the first can succeed, the second fails for the intended reason and the last remains inconclusive unless a requirement says otherwise. Evidence is missing when the evaluator lacks a source or setup needed to decide. A required output that the subject lacks is a failure, not missing evidence. Author the criterion before seeing the candidate. Actual checks, judge instructions and any mapping to commands or fields are later work.
 
 Choose gates deliberately. A defect can fail a criterion while still leaving usable data for downstream checks. Gate only what those checks require. Do not suppress an independent diagnostic observation simply because a related one failed. If the owner wants one result to wait for another, the requirements should say so.
 

@@ -108,7 +108,7 @@ Use TOML 1.0 syntax, because Python versions before 3.15 reject anything newer. 
 ## Pass 2: criteria
 
 1. Run `check PLAN_ID --structure`. Continue only if it prints `current`, unless the owner asked in advance to [approve both at once](#approvals).
-2. Follow the guidance's [second review](references/task-decomposition-guidance.md#second-review--what-counts-as-success). Add criteria and any explicit gates to the active leaves. Consider what each criterion gives when a source is missing or unreadable, or when the check can't be set up. Unless a requirement says otherwise, the result is inconclusive, so don't word a criterion so that it passes by default.
+2. Follow the guidance's [second review](references/task-decomposition-guidance.md#second-review--what-counts-as-success). Add criteria and any explicit gates to the active leaves. Consider what each criterion gives when something is missing. If the submission lacks an output that the requirements call for, the criterion fails. The result is inconclusive only when the evaluator lacks the evidence or setup to decide, such as a comparison source that is missing or unreadable. Don't word a criterion so that either case passes by default.
 3. Leave everything else in `plan.toml` as it is. The structure approval covers every other field, including the wording of a goal, and the contents of the documents. If the structure turns out to be wrong, explain why, change it and return to the pass 1 stop.
 4. Update the coverage in `review.md`. Run `validate` with `--stage final` and fix every error.
 5. [Arrange a review](#independent-review) with the criteria rubric.
