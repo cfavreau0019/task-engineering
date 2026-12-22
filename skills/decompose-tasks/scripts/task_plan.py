@@ -23,8 +23,17 @@ approve-plan.
 
 Exit codes
   0  Valid, recorded, or the answer to the check is yes.
-  1  Invalid, refused, or the answer to the check is no.
-  2  The command line is wrong.
+  1  Invalid, refused, missing, or the answer to the check is no.
+  2  The command line is wrong. This is decided without reading the workspace.
+     It includes a PLAN_ID that is unsafe or reserved, and a HASH that isn't
+     exactly 64 lowercase hex characters.
+
+What makes a check exit 0
+  check PLAN_ID      The draft matches a version and every version is intact.
+                     One altered or unverifiable version means exit 1, even if
+                     the draft matches another.
+  check --structure  The structure approval is current.
+  check --version    That version is intact. Other versions don't matter.
 
 Results go to standard output as "name: value" lines:
   validate           valid: structure|final
@@ -36,15 +45,35 @@ Results go to standard output as "name: value" lines:
                      structure_sha256: <hash>
   approve-plan       approved: version <N>
                      plan_sha256: <hash>
-  check              draft: matches version <N>  or  draft: not approved
+  check              draft: matches version <N>|not approved|missing
                      changed document: <document-id>  one line for each
                      version <N>: intact|altered|unverifiable
   check --structure  structure approval: current|outdated|missing
-  check --version    version <N>: intact|altered|unverifiable
+  check --version    version <N>: intact|altered|unverifiable|missing
+
+When something isn't there (all of these exit 1)
+  No workspace folder, or    error[missing] and no results, for every command
+  no PLAN file               that needs it.
+  No plan folder             error[missing] and no results. A folder with
+                             neither a draft nor a version counts as none.
+  No draft/plan.toml         check PLAN_ID prints "draft: missing", then the
+                             versions. check --version isn't affected. The
+                             other commands give error[missing].
+  No versions yet            check PLAN_ID prints "draft: not approved".
+  No such version            check --version prints "version <N>: missing".
+  No structure approval      check --structure prints "structure approval:
+                             missing". approve-plan gives error[approval].
+  A file missing from a      The version is unverifiable.
+  version's folder
+
+A draft that can't be hashed, for example because a document is gone, is "not
+approved". Its structure approval, if one was recorded, is "outdated". The
+draft's errors are printed too.
 
 Problems go to standard error, one per line, as many as can be found at once:
   error[<code>]: <what is wrong, naming the exact IDs>
 
+  missing     The workspace, PLAN file, plan folder or draft doesn't exist.
   parse       The file can't be read as UTF-8 TOML.
   field       A key is unknown or missing, or a value has the wrong type, is
               empty or is out of range. Includes an unsupported format.
@@ -59,7 +88,8 @@ Problems go to standard error, one per line, as many as can be found at once:
   criteria    An active leaf has no criteria, or a criterion breaks the rules
               for its verification method.
   gate        A gate is empty, or selects a criterion that can't be in it.
-  approval    An approval is refused or can't be recorded.
+  approval    An approval is refused or can't be recorded. Includes a hash that
+              doesn't match the current draft.
 
 Where the format leaves a choice
   - Letters and digits in IDs are ASCII. References must match an ID's case.
@@ -75,6 +105,8 @@ Where the format leaves a choice
   - Only an intact version is reused or matched. A new version is numbered one
     above the highest existing version, even if that one is damaged.
   - Changed documents are named by comparing with the highest intact version.
+  - A version folder that was deleted leaves a gap in the numbers. check PLAN_ID
+    reports only the versions that exist.
   - Edits to a version's review.md aren't detected, because no hash covers it.
 """
 
