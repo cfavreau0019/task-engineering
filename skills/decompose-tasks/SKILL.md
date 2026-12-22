@@ -139,7 +139,7 @@ End your turn with this reply, and wait.
 - A short coverage summary. At the second stop, describe what each task must meet to pass, and any gates.
 - Gaps: obligations left out or only partly covered, conflicts, assumptions and open questions.
 - Whether an independent review took place and by whom, every level 1 finding, any entry left unresolved, and any correction that wasn't checked again.
-- For a revision, what changed since the approved version.
+- For a revision, what changed since the approved version. Name every task and criterion that was added, removed or reworded, and say why.
 - The full hash, copied from the latest validation: `structure_sha256` at the first stop, `plan_sha256` at the second.
 - The decision you need: approve the structure so that criteria can be written, or approve the finished plan.
 
@@ -166,5 +166,5 @@ Version folders are never edited. Work in the draft.
 
 1. Run `check PLAN_ID`. If the draft is missing, copy `plan.toml`, `review.md` and `structure-approval.toml` unchanged from the latest intact version into `draft/`, and run `check PLAN_ID --structure` to see whether that approval still applies. If a draft exists and matches no version, it may hold unfinished work, so ask before replacing it.
 2. List each changed obligation. The version's `documents/` folder has the text as approved, to compare with the current files. For repository documents, compare the two commits.
-3. Change only the tasks and criteria those obligations affect. Keep an ID while its meaning is the same, so results stay comparable. Give a new meaning a new ID, and don't reuse a retired one.
+3. Change only the tasks and criteria those obligations affect. Keep an ID while its meaning is the same, so results stay comparable. Give a new meaning a new ID, and don't reuse a retired one. If a review finds a fault in a part the change doesn't touch, fix it only if it is at level 0. Report anything less to the owner and leave that part as approved.
 4. If only criteria or gates changed, the structure approval is still current and you can go straight to pass 2. Any other change, including any edit to a requirements document's text, needs both approvals again.
