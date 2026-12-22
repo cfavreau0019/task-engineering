@@ -108,7 +108,7 @@ Use TOML 1.0 syntax, because Python versions before 3.15 reject anything newer. 
 ## Pass 2: criteria
 
 1. Run `check PLAN_ID --structure`. Continue only if it prints `current`, unless the owner asked in advance to [approve both at once](#approvals).
-2. Follow the guidance's [second review](references/task-decomposition-guidance.md#second-review--what-counts-as-success). Add criteria and any explicit gates to the active leaves.
+2. Follow the guidance's [second review](references/task-decomposition-guidance.md#second-review--what-counts-as-success). Add criteria and any explicit gates to the active leaves. Consider what each criterion gives when a source is missing or unreadable, or when the check can't be set up. Unless a requirement says otherwise, the result is inconclusive, so don't word a criterion so that it passes by default.
 3. Leave everything else in `plan.toml` as it is. The structure approval covers every other field, including the wording of a goal, and the contents of the documents. If the structure turns out to be wrong, explain why, change it and return to the pass 1 stop.
 4. Update the coverage in `review.md`. Run `validate` with `--stage final` and fix every error.
 5. [Arrange a review](#independent-review) with the criteria rubric.
@@ -118,14 +118,16 @@ Use TOML 1.0 syntax, because Python versions before 3.15 reject anything newer. 
 
 Check your own work against the rubric first, but don't call that an independent review. The guidance explains [who can review](references/task-decomposition-guidance.md#who-reviews).
 
-**If the host can start a separate session or agent,** start one without this conversation's history. If it can't, offer the owner two short requests to paste into a new session or give to a colleague. Send them one at a time, because a reviewer who gets every path at once tends to open them all before writing anything.
+The review is part of each pass, so arrange it before you stop for approval.
+
+**If the host can start a separate session or agent,** start one without this conversation's history. Don't ask the owner first or offer it as an option. If the host can't, or doesn't allow it, offer the owner two short requests to paste into a new session or give to a colleague. Send them one at a time, because a reviewer who gets every path at once tends to open them all before writing anything.
 
 1. Give only the paths of the requirements. Ask for a written list of every obligation, with its section, and wait for it.
 2. Then give the paths of the draft `plan.toml`, `review.md`, the rubric for this pass and the format reference. Ask for a level for each rubric entry, with evidence and the smallest correction. The notes are for judging the reasons given for exclusions, dependencies and departures.
 
 If you can't send the same reviewer a second request, start another and include the first one's list. In both requests, set the same limit on what to open as in [Before you start](#before-you-start), and ask the reviewer to change no files. Don't say what you expect or which parts worried you.
 
-Fix every level 0 finding and have the affected entries checked again. If a fix needs the owner's decision, ask for that decision before asking for approval. Record in `review.md` who reviewed, the hash of the draft they reviewed, their findings and what you changed, so that a later session knows. If no independent review took place, continue to the stop and say so there.
+Fix every level 0 finding and have the affected entries checked again, until none is at level 0. If a fix needs the owner's decision, ask for that decision before asking for approval. Record in `review.md` who reviewed, the hash of the draft they reviewed, their findings and what you changed, so that a later session knows. If no independent review took place, continue to the stop and say so there.
 
 ## What to tell the owner at each stop
 
