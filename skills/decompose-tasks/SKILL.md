@@ -39,7 +39,6 @@ python "SKILL_DIR/scripts/task_plan.py" validate "WORKSPACE/plans/PLAN_ID/draft/
 python "SKILL_DIR/scripts/task_plan.py" validate "WORKSPACE/plans/PLAN_ID/draft/plan.toml" --stage final --root "WORKSPACE"
 python "SKILL_DIR/scripts/task_plan.py" check PLAN_ID --root "WORKSPACE"
 python "SKILL_DIR/scripts/task_plan.py" check PLAN_ID --structure --root "WORKSPACE"
-python "SKILL_DIR/scripts/task_plan.py" check PLAN_ID --version N --root "WORKSPACE"
 ```
 
 The two approve commands are under [Approvals](#approvals).
@@ -103,7 +102,7 @@ verification = "code"
 requirements = ["brief:Section name"]
 ```
 
-Use TOML 1.0 syntax, because Python versions before 3.15 reject anything newer. Keep an inline table on one line with no trailing comma, and don't use the `\e` or `\x` escapes. Save the file as UTF-8 without a byte order mark.
+Use TOML 1.0 syntax, because Python versions before 3.15 reject anything newer.
 
 ## Pass 2: criteria
 
