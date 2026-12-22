@@ -456,6 +456,37 @@ class DamagedVersions(HelperTestCase):
                 (workspace.version(1) / name).unlink()
                 self.assert_state(workspace, "unverifiable")
 
+    def test_plan_that_cannot_be_parsed(self):
+        for name, content in (("not TOML", b"format = \n"), ("not UTF-8", b'format = "\xff"\n')):
+            with self.subTest(name):
+                workspace = self.approved_workspace()
+                (workspace.version(1) / "plan.toml").write_bytes(content)
+                damaged = snapshot(workspace.version(1))
+                self.assert_state(workspace, "unverifiable")
+                for options in ((), ("--version", "1")):
+                    result = self.check(workspace, *options)
+                    self.assert_error(result, "parse")
+                    self.assertIn("v1/plan.toml", result.stderr)
+                # It doesn't stand in the way of approving the draft again.
+                self.assert_plan_approved(workspace, version=2)
+                self.assertEqual(damaged, snapshot(workspace.version(1)))
+
+    def test_syntax_that_only_newer_python_versions_accept(self):
+        """The same plan, written with an inline table over several lines (TOML 1.1)."""
+        header = "[plan]\n" + to_toml(sample_plan()["plan"])
+        inline = "plan = {\n" + to_toml(sample_plan()["plan"]).replace("\n", ",\n") + ",\n}"
+        text = to_toml(sample_plan())
+        self.assertIn(header, text)
+        newer = text.replace(header, inline)
+        try:
+            self.assertEqual(tomllib.loads(text), tomllib.loads(newer))
+            state = "intact"
+        except tomllib.TOMLDecodeError:
+            state = "unverifiable"
+        workspace = self.approved_workspace()
+        (workspace.version(1) / "plan.toml").write_bytes(newer.encode("utf-8"))
+        self.assert_state(workspace, state)
+
     def test_version_does_not_depend_on_the_workspace_documents(self):
         workspace = self.approved_workspace()
         (workspace.root / "spec.md").unlink()

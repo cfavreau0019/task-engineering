@@ -70,6 +70,10 @@ A draft that can't be hashed, for example because a document is gone, is "not
 approved". Its structure approval, if one was recorded, is "outdated". The
 draft's errors are printed too.
 
+A version whose plan.toml can't be parsed is "unverifiable", and error[parse]
+says why. It may be undamaged: newer Python versions accept TOML syntax that
+older ones reject, so check it with the Python version that approved it.
+
 Problems go to standard error, one per line, as many as can be found at once:
   error[<code>]: <what is wrong, naming the exact IDs>
 
@@ -975,6 +979,7 @@ class Version:
     number: int
     status: str
     plan: Plan | None = None
+    problems: Problems = field(default_factory=Problems)  # Why it can't be verified
 
 
 @dataclass
@@ -1022,7 +1027,10 @@ class PlanFolder:
             files = {
                 name: read_file(folder / name, self.root) for name in VERSION_FILES
             }
-            plan = parse_plan(files["plan.toml"], "plan.toml", problems)
+            name = f"plans/{self.plan_id}/v{number}/plan.toml"
+            plan = parse_plan(files["plan.toml"], name, problems)
+            if any(code == "parse" for code, _ in problems):
+                return Version(number, "unverifiable", problems=problems)
             if problems:
                 return Version(number, "altered")
             plan.set_hashes(
@@ -1297,6 +1305,7 @@ def check_plan(args: argparse.Namespace, problems: Problems) -> Result:
         return REFUSED
     if args.version:
         version = folder.load_version(args.version)
+        problems.extend(version.problems)
         lines = [f"version {version.number}: {version.status}"]
         return lines, version.status == "intact"
     if args.structure:
@@ -1325,7 +1334,9 @@ def check_plan(args: argparse.Namespace, problems: Problems) -> Result:
                     f"changed document: {document_id}"
                     for document_id in changed_documents(intact[-1], plan)
                 ]
-    lines += [f"version {version.number}: {version.status}" for version in versions]
+    for version in versions:
+        lines.append(f"version {version.number}: {version.status}")
+        problems.extend(version.problems)
     all_intact = all(version.status == "intact" for version in versions)
     return lines, match is not None and all_intact
 
