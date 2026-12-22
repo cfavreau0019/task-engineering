@@ -118,7 +118,9 @@ Use TOML 1.0 syntax, because Python versions before 3.15 reject anything newer. 
 
 Check your own work against the rubric first, but don't call that an independent review. The guidance explains [who can review](references/task-decomposition-guidance.md#who-reviews).
 
-**If the host can start a separate session or agent,** start one without this conversation's history. If it can't, offer the owner two short requests to paste into a new session or give to a colleague. Send them one at a time, because a reviewer who gets every path at once tends to open them all before writing anything.
+The review is part of each pass, so arrange it before you stop for approval.
+
+**If the host can start a separate session or agent,** start one without this conversation's history. Don't ask the owner first or offer it as an option. If the host can't, or doesn't allow it, offer the owner two short requests to paste into a new session or give to a colleague. Send them one at a time, because a reviewer who gets every path at once tends to open them all before writing anything.
 
 1. Give only the paths of the requirements. Ask for a written list of every obligation, with its section, and wait for it.
 2. Then give the paths of the draft `plan.toml`, `review.md`, the rubric for this pass and the format reference. Ask for a level for each rubric entry, with evidence and the smallest correction. The notes are for judging the reasons given for exclusions, dependencies and departures.
