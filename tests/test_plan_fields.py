@@ -242,7 +242,9 @@ class Documents(HelperTestCase):
         try:
             os.symlink(workspace.outer / "outside.md", workspace.root / "link.md")
         except OSError:
-            self.skipTest("this account can't create symbolic links")
+            if os.name != "nt":
+                raise
+            self.skipTest("this Windows account can't create symbolic links")
         self.assert_invalid(workspace, "structure", "path", "notes")
 
     def test_repository_document(self):
