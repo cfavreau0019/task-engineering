@@ -50,6 +50,11 @@ class PlannedWork(HelperTestCase):
                                    leaf("next", depends_on=["group"])],
             "alone in a group": [leaf("now"), task("group"),
                                  task("later", parent="group", status="planned")],
+            # A planned task doesn't make its prerequisites need a gate.
+            "waits for a leaf without a gate": [
+                advisory("now"), task("later", status="planned", depends_on=["now"])],
+            "continues from a leaf without a gate": [
+                advisory("now"), task("later", status="planned", state_from="now")],
         }
         for name, tasks in cases.items():
             workspace = self.workspace(make_plan(*tasks))
@@ -63,23 +68,43 @@ class PlannedWork(HelperTestCase):
                          task("second", status="planned", depends_on=["first"]))
         for stage in STAGES:
             with self.subTest(stage):
-                result = self.validate(self.workspace(plan), stage)
-                self.assertEqual((0, ""), (result.exit_code, result.stderr))
-                self.assertEqual({"first", "second"}, self.planned(result))
+                self.assert_valid(self.workspace(plan), stage, planned=["first", "second"])
+
+    def test_method_and_gate_rules_skip_planned_tasks(self):
+        cases = {
+            "code without requirements": {"criterion": [{"id": "later.ok", "description": "It works.",
+                                                         "verification": "code"}]},
+            "code with a pass mark": {"criterion": [code("later.ok", pass_mark=1.0)]},
+            "review with a rubric": {"criterion": [review("later.ok", rubric="rubrics/quality.toml")]},
+            "judge without a rubric": {"criterion": [{"id": "later.ok", "description": "A score.",
+                                                      "verification": "judge"}]},
+            "empty gate": {"gate": []},
+            "gate with a review": {"criterion": [review("later.ok")], "gate": ["later.ok"]},
+            "gate with a criterion of another task": {"gate": ["now.ok"]},
+        }
+        for name, fields in cases.items():
+            workspace = self.workspace(make_plan(leaf("now"), task("later", status="planned", **fields)))
+            for stage in STAGES:
+                with self.subTest(name, stage=stage):
+                    self.assert_valid(workspace, stage, planned=["later"])
+
+    def test_requirements_of_planned_tasks_are_still_checked(self):
+        for reference in ("nowhere:start", "spec:"):
+            with self.subTest(reference):
+                planned = task("later", code("later.ok", requirements=[reference]), status="planned")
+                self.assert_invalid(self.workspace(make_plan(leaf("now"), planned)), "final",
+                                    "reference", "later.ok")
 
     def test_everything_inside_a_planned_group_is_inactive(self):
-        # "inside" is active by its own status and has no criteria.
-        plan = make_plan(leaf("now"), task("later", status="planned"),
-                         task("inside", parent="later", status="active"))
-        result = self.validate(self.workspace(plan), "final")
-        self.assertEqual((0, ""), (result.exit_code, result.stderr))
-        self.assertIn("later", self.planned(result))
-        self.assertNotIn("now", self.planned(result))
-
-    def planned(self, result):
-        value, = [line.removeprefix("planned: ") for line in result.lines
-                  if line.startswith("planned: ")]
-        return set(value.split(", "))
+        # Only "later" and "alone" say that they are planned. The report keeps
+        # the order of the plan, which is neither alphabetical nor by group.
+        plan = make_plan(task("inside", parent="later", status="active"), leaf("now"),
+                         task("later", status="planned"), task("deep", parent="inner"),
+                         task("inner", parent="later"), task("alone", status="planned"))
+        for stage in STAGES:
+            with self.subTest(stage):
+                self.assert_valid(self.workspace(plan), stage,
+                                  planned=["inside", "later", "deep", "inner", "alone"])
 
     def test_planned_tasks_still_need_valid_entries(self):
         cases = [

@@ -14,8 +14,8 @@ Commands
 
 Every command takes --root, the workspace folder that paths in the plan are
 relative to. It defaults to the current folder. PLAN is an ordinary file path.
-PLAN_ID finds plans/<plan-id>/ inside the workspace. Its last folder names must
-match the id written in the plan.
+PLAN_ID finds plans/<plan-id>/ inside the workspace. It must be the id written in
+the draft, in the same case. If the draft has another id, that is error[id].
 
 Run an approve command only after the owner explicitly approves, with the hash
 the owner was shown. To approve both at once, run approve-structure and then
@@ -41,6 +41,7 @@ Results go to standard output as "name: value" lines:
                      structure_sha256: <hash>
                      plan_sha256: <hash>              final stage only
                      planned: <task-id>, ...          only if there are any
+                     An invalid plan prints only errors.
   approve-structure  approved: structure
                      structure_sha256: <hash>
   approve-plan       approved: version <N>
@@ -48,6 +49,9 @@ Results go to standard output as "name: value" lines:
   check              draft: matches version <N>|not approved|missing
                      changed document: <document-id>  one line for each
                      version <N>: intact|altered|unverifiable
+                     Changed documents are listed only for a draft that isn't
+                     approved. They include documents added to or removed from
+                     the plan, and repository documents with other fields.
   check --structure  structure approval: current|outdated|missing
   check --version    version <N>: intact|altered|unverifiable|missing
 
@@ -66,11 +70,17 @@ When something isn't there (all of these exit 1)
   A file missing from a      The version is unverifiable.
   version's folder
 
-A draft that can't be hashed, for example because a document is gone, is "not
-approved". Its structure approval, if one was recorded, is "outdated". The
-draft's errors are printed too.
+A draft that can't be hashed, because a document is gone, a field is wrong or its
+id isn't PLAN_ID, is "not approved". Its structure approval, if one was recorded, is "outdated". The
+draft's errors are printed too. A draft that can be hashed but breaks other rules
+is "not approved" without errors. Run validate to see them.
 
-A version whose plan.toml can't be parsed is "unverifiable", and error[parse]
+A version is "altered" if its plan or documents no longer match approval.toml, or
+if a value in either approval file was changed or the file can't be parsed. If a
+file is missing too, it is "unverifiable". A draft's structure approval that was
+changed in this way is "outdated".
+
+A version whose plan.toml can't be parsed is always "unverifiable", and error[parse]
 says why. It may be undamaged: newer Python versions accept TOML syntax that
 older ones reject, so check it with the Python version that approved it.
 
@@ -97,12 +107,22 @@ Problems go to standard error, one per line, as many as can be found at once:
 
 Where the format leaves a choice
   - Letters and digits in IDs are ASCII. References must match an ID's case.
-  - Paths use forward slashes. A folder in a repository has no trailing slash.
+  - Reserved names are reserved in any case, and Windows device names with any
+    extension too, as in "NUL.txt".
+  - Paths use forward slashes, with no "." or ".." segments and no colons. A
+    folder in a repository has no trailing slash.
+  - Text that is only spaces counts as empty. No text field may be empty.
+  - format must be the integer 1, not 1.0. A byte order mark is a parse error.
+  - A full commit hash has 40 or 64 hex digits, in either case.
+  - A plan with no tasks has no active leaf.
   - Groups may not have criteria or a gate at either stage.
   - The structure stage checks the fields and IDs of any criteria and gates
     already present, and nothing else about them.
   - Dependency and cycle rules cover active tasks. A planned task still needs
-    valid fields, IDs and references.
+    valid fields, IDs and references. The rules for verification methods and
+    gates don't apply to it, and it doesn't make its prerequisites need a gate.
+  - "planned:" lists every inactive task in plan order, including those inside a
+    planned group.
   - A rubric reference must be a safe path, but the file need not exist yet.
   - Approving again with nothing changed keeps the first approval.
   - A final approval needs review.md, because a version holds a copy of it.
@@ -111,7 +131,8 @@ Where the format leaves a choice
   - Changed documents are named by comparing with the highest intact version.
   - A version folder that was deleted leaves a gap in the numbers. check PLAN_ID
     reports only the versions that exist.
-  - Edits to a version's review.md aren't detected, because no hash covers it.
+  - Edits to a version's review.md or to an approval date aren't detected, because
+    no hash covers them. Comments, spacing and line endings never matter.
 """
 
 from __future__ import annotations

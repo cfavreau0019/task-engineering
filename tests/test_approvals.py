@@ -13,6 +13,20 @@ from support import (OTHER_HASH, PLAN_ID, REMOVE, HelperTestCase, document_hash,
                      without_criteria)
 
 NEW_NOTES = "# Notes\n\nKeep it smaller.\n"
+API = {"id": "api", "repo": "https://example.com/team/service", "commit": "a" * 40, "paths": ["docs"]}
+
+
+def substitute(path, pattern, new):
+    """Edit a file in place. The pattern must occur."""
+    content, count = re.subn(pattern, new, path.read_bytes(), flags=re.MULTILINE)
+    assert count, f"{pattern} isn't in {path}"
+    path.write_bytes(content)
+
+
+def with_documents(*documents):
+    plan = sample_plan()
+    plan["documents"] = list(documents)
+    return plan
 
 
 def changed_criterion():
@@ -88,11 +102,7 @@ class FullFlow(HelperTestCase):
         self.assertEqual(workspace.hashes.structure, structure["structure_sha256"])
 
     def test_repository_documents_have_no_file_hash(self):
-        plan = make_plan(leaf("only"))
-        plan["documents"] = [{"id": "spec", "repo": "https://example.com/team/service",
-                              "commit": "0123456789abcdef0123456789abcdef01234567",
-                              "paths": ["docs"]}]
-        workspace = self.approved_workspace(plan)
+        workspace = self.approved_workspace(with_documents({**API, "id": "spec"}))
         text = (workspace.version(1) / "approval.toml").read_text(encoding="utf-8")
         self.assertEqual([], tomllib.loads(text).get("document_hash", []))
         self.assert_result(self.check(workspace), 0, "draft: matches version 1", "version 1: intact")
@@ -214,10 +224,7 @@ class Versions(HelperTestCase):
         # Make the recorded times recognisably old. No hash covers them.
         for path in (workspace.folder / "draft/structure-approval.toml",
                      workspace.version(1) / "approval.toml"):
-            text = path.read_text(encoding="utf-8")
-            old = re.sub(r"(approved_at\s*=\s*.)\d{4}", r"\g<1>2001", text)
-            self.assertIn("2001", old)
-            path.write_bytes(old.encode("utf-8"))
+            substitute(path, rb'^(approved_at\s*=\s*.)\d{4}', rb"\g<1>2001")
         before = snapshot(workspace.root)
         self.approve_both(workspace, version=1)
         self.assertEqual(before, snapshot(workspace.root))
@@ -398,6 +405,84 @@ class ApprovalNoLongerMatches(HelperTestCase):
         self.assert_result(self.check(workspace), 1, "draft: not approved",
                            "changed document: notes", "version 1: intact", "version 2: unverifiable")
 
+    def test_documents_are_not_listed_for_an_approved_draft(self):
+        workspace = self.approved_workspace()
+        old_notes = (workspace.root / "docs/notes.md").read_bytes()
+        workspace.write("docs/notes.md", NEW_NOTES)
+        self.approve_both(workspace, version=2)
+        workspace.write("docs/notes.md", old_notes)
+        self.assert_result(self.check(workspace), 0, "draft: matches version 1",
+                           "version 1: intact", "version 2: intact")
+
+    def test_added_removed_and_repository_documents(self):
+        spec, notes = sample_plan()["documents"]
+        cases = [
+            ("added", [spec], [spec, notes], "notes"),
+            ("removed", [spec, notes], [spec], "notes"),
+            ("added beside a repository", [spec, API], [spec, API, notes], "notes"),
+            ("repository added", [spec], [spec, API], "api"),
+            ("repository removed", [spec, API], [spec], "api"),
+            ("commit", [spec, API], [spec, {**API, "commit": "b" * 40}], "api"),
+            ("paths", [spec, API], [spec, {**API, "paths": ["docs", "more"]}], "api"),
+            ("address", [spec, API], [spec, {**API, "repo": "https://example.com/moved"}], "api"),
+        ]
+        for name, before, after, changed in cases:
+            with self.subTest(name):
+                workspace = self.approved_workspace(with_documents(*before))
+                workspace.save(with_documents(*after))
+                self.assert_result(self.check(workspace), 1, "draft: not approved",
+                                   f"changed document: {changed}", "version 1: intact")
+
+    def test_draft_that_breaks_rules_is_not_approved_without_errors(self):
+        plan = sample_plan()
+        cases = {
+            "reference": edited(plan, "quality", depends_on=["nowhere"]),
+            "group": edited(plan, "area", state_from="setup"),
+            "dependency": edited(plan, "setup", status="planned"),
+            "cycle": edited(plan, "setup", depends_on=["edit"]),
+            "criteria": edited(plan, "quality", criterion=REMOVE),
+            "gate": edited(plan, "quality", gate=["quality.look"]),
+        }
+        for name, changed in cases.items():
+            with self.subTest(name):
+                workspace = self.approved_workspace()
+                workspace.save(changed)
+                self.assert_invalid(workspace, "final", name)
+                result = self.check(workspace)
+                self.assert_result(result, 1, "draft: not approved", "version 1: intact")
+                self.assertEqual("", result.stderr)
+
+    def test_draft_that_cannot_be_parsed(self):
+        workspace = self.approved_workspace()
+        workspace.save("format = \n")
+        result = self.check(workspace)
+        self.assert_error(result, "parse")
+        self.assertEqual("draft: not approved", result.lines[0])
+        self.assertEqual("version 1: intact", result.lines[-1])
+        result = self.check(workspace, "--structure")
+        self.assert_error(result, "parse")
+        self.assertEqual(["structure approval: outdated"], result.lines)
+
+    def test_damaged_structure_approval_is_outdated(self):
+        cases = {
+            "plan ID": lambda path: substitute(path, PLAN_ID.encode(), b"demo/other"),
+            "hash": lambda path: substitute(path, rb"[0-9a-f]{64}", OTHER_HASH.encode()),
+            "field removed": lambda path: substitute(path, rb"^approved_at.*\n", b""),
+            "not TOML": lambda path: path.write_bytes(b"plan_id = \n"),
+            "not UTF-8": lambda path: path.write_bytes(b'plan_id = "\xff"\n'),
+        }
+        for name, damage in cases.items():
+            with self.subTest(name):
+                workspace = self.workspace()
+                self.approve_structure(workspace)
+                damage(workspace.folder / "draft/structure-approval.toml")
+                self.assert_result(self.check(workspace, "--structure"), 1,
+                                   "structure approval: outdated")
+                self.assert_error(self.approve_plan(workspace), "approval")
+                self.assertEqual([], workspace.versions)
+                # Approving the structure again replaces the damaged record.
+                self.approve_both(workspace, version=1)
+
     def test_document_that_is_gone(self):
         workspace = self.approved_workspace()
         (workspace.root / "docs/notes.md").unlink()
@@ -421,32 +506,68 @@ class DamagedVersions(HelperTestCase):
                            f"version 1: {state}")
 
     def test_edited_copies(self):
-        def replace(path, old, new):
-            content = path.read_bytes()
-            self.assertIn(old, content)
-            path.write_bytes(content.replace(old, new))
-
-        def record_other_hash(folder):
-            path = folder / "approval.toml"
-            recorded = tomllib.loads(path.read_text(encoding="utf-8"))["plan_sha256"]
-            replace(path, recorded.encode(), OTHER_HASH.encode())
-
         cases = [
-            ("criterion", "altered", lambda v: replace(v / "plan.toml", b"setup.ok holds", b"Setup works")),
-            ("goal", "altered", lambda v: replace(v / "plan.toml", b"Reach save", b"Keep entries")),
-            ("pass mark", "altered", lambda v: replace(v / "plan.toml", b"0.8", b"0.1")),
-            ("document", "altered", lambda v: replace(v / "documents/spec/spec.md", b"works", b"fails")),
-            ("recorded hash", "altered", record_other_hash),
-            ("comment", "intact", lambda v: replace(v / "plan.toml", b"[plan]", b"[plan] # Comment")),
-            ("plan line endings", "intact", lambda v: replace(v / "plan.toml", b"\n", b"\r\n")),
-            ("document line endings", "intact",
-             lambda v: replace(v / "documents/spec/spec.md", b"\n", b"\r\n")),
+            # name, state, file, pattern, replacement
+            ("criterion", "altered", "plan.toml", rb"setup\.ok holds", b"Setup works"),
+            ("goal", "altered", "plan.toml", rb"Reach save", b"Keep entries"),
+            ("pass mark", "altered", "plan.toml", rb"0\.8", b"0.1"),
+            ("pass mark of the wrong type", "altered", "plan.toml", rb"0\.8", b'"high"'),
+            ("document", "altered", "documents/spec/spec.md", rb"works", b"fails"),
+            ("comment", "intact", "plan.toml", rb"\[plan\]", b"[plan] # Comment"),
+            ("plan line endings", "intact", "plan.toml", rb"\n", b"\r\n"),
+            ("document line endings", "intact", "documents/spec/spec.md", rb"\n", b"\r\n"),
         ]
-        for name, state, change in cases:
+        for name, state, file, pattern, new in cases:
             with self.subTest(name):
                 workspace = self.approved_workspace()
-                change(workspace.version(1))
+                substitute(workspace.version(1) / file, pattern, new)
                 self.assert_state(workspace, state)
+
+    def test_plan_that_parses_but_is_no_longer_a_plan(self):
+        workspace = self.approved_workspace()
+        (workspace.version(1) / "plan.toml").write_bytes(b"format = 1\n")
+        self.assert_state(workspace, "altered")
+
+    def test_edited_approval_files(self):
+        other = OTHER_HASH.encode()
+        cases = [
+            ("approval.toml", "plan ID", PLAN_ID.encode(), b"demo/other"),
+            ("approval.toml", "version", rb"^(version\s*=\s*)1", rb"\g<1>2"),
+            ("approval.toml", "plan hash", rb"^(plan_sha256\s*=\s*.)[0-9a-f]{64}", rb"\g<1>" + other),
+            ("approval.toml", "structure hash", rb"^(structure_sha256\s*=\s*.)[0-9a-f]{64}",
+             rb"\g<1>" + other),
+            ("approval.toml", "document hash", rb"^(sha256\s*=\s*.)[0-9a-f]{64}", rb"\g<1>" + other),
+            ("approval.toml", "document ID", rb"^(id\s*=\s*.)notes", rb"\g<1>other"),
+            ("approval.toml", "documents removed", rb"\[\[document_hash\]\](?s:.*)", b""),
+            ("approval.toml", "field removed", rb"^approved_at.*\n", b""),
+            ("structure-approval.toml", "plan ID", PLAN_ID.encode(), b"demo/other"),
+            ("structure-approval.toml", "structure hash", rb"[0-9a-f]{64}", other),
+            ("structure-approval.toml", "field removed", rb"^approved_at.*\n", b""),
+            *((file, name, rb"(?s:.+)", new)
+              for file in ("approval.toml", "structure-approval.toml")
+              for name, new in (("not TOML", b"plan_id = \n"), ("not UTF-8", b'plan_id = "\xff"\n'))),
+        ]
+        for file, name, pattern, new in cases:
+            with self.subTest(file, name=name):
+                workspace = self.approved_workspace()
+                substitute(workspace.version(1) / file, pattern, new)
+                self.assert_state(workspace, "altered")
+                # A missing file as well leaves nothing to compare.
+                (workspace.version(1) / "review.md").unlink()
+                self.assert_state(workspace, "unverifiable")
+
+    def test_formatting_and_dates_in_approval_files_do_not_matter(self):
+        changes = {"line endings": (rb"\n", b"\r\n"), "comment": (rb"\Z", b"# Comment\n"),
+                   "date": (rb"^(approved_at\s*=\s*.)\d{4}", rb"\g<1>2001")}
+        for name, (pattern, new) in changes.items():
+            with self.subTest(name):
+                workspace = self.approved_workspace()
+                for file in ("approval.toml", "structure-approval.toml"):
+                    substitute(workspace.version(1) / file, pattern, new)
+                substitute(workspace.folder / "draft/structure-approval.toml", pattern, new)
+                self.assert_state(workspace, "intact")
+                self.assert_result(self.check(workspace, "--structure"), 0,
+                                   "structure approval: current")
 
     def test_missing_files(self):
         for name in ("plan.toml", "review.md", "structure-approval.toml", "approval.toml",

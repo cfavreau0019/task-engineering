@@ -31,12 +31,14 @@ REMOVE = object()
 DEVICE_NAMES = ["con", "prn", "aux", "nul",
                 *(f"{port}{number}" for port in ("com", "lpt") for number in range(1, 10))]
 UNSAFE_IDS = ["a b", ".a", "_a", "-a", "a.", "a:b", "a\\b", "..", "a\n", "caf\u00e9", "\uff11",
-              "CON", "Nul", *DEVICE_NAMES]
+              "CON", "Nul", "NUL.txt", "aux.tar.gz", "com1.log", *DEVICE_NAMES]
 # Plan IDs may contain slashes and reserve the folder names inside a plan.
 UNSAFE_PLAN_IDS = ["../a", "a/../b", "/a", "a/", "a//b", "a/.b", "a/b.", "a/nul", "aux/b",
-                   "draft", "a/draft", "a/draft/b", "v1", "v12", "a/v2", "a/v2/b"]
+                   "draft", "a/draft", "a/draft/b", "v1", "v12", "a/v2", "a/v2/b",
+                   "DRAFT", "a/Draft", "V1", "a/V2/b", "a/Con.txt"]
 # Valid, although some look reserved or unsafe.
-SAFE_IDS = ["a", "7", "A-b_c.d", "a..b", "console", "com10", "v1.0", "version", "drafts"]
+SAFE_IDS = ["a", "7", "A-b_c.d", "a..b", "console", "com10", "nul-1", "con_.txt", "v1.0", "version",
+            "drafts"]
 
 
 # Building plans. A plan is the dictionary its TOML would parse to.
@@ -360,7 +362,7 @@ class HelperTestCase(unittest.TestCase):
     def assert_invalid(self, workspace, stage, codes, *ids, also=()):
         result = self.validate(workspace, stage)
         self.assert_error(result, codes, *ids, also=also)
-        self.assertFalse([line for line in result.lines if line.startswith("valid:")])
+        self.assertEqual([], result.lines)
 
     def approve_both(self, workspace, version):
         hashes = workspace.hashes

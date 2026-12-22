@@ -3,11 +3,12 @@
 import os
 
 from support import (REMOVE, SAFE_IDS, STAGES, UNSAFE_IDS, UNSAFE_PLAN_IDS, HelperTestCase, edited,
-                     leaf, make_plan, names, sample_plan, snapshot)
+                     leaf, make_plan, names, sample_plan, snapshot, to_toml)
 
 UNSAFE_PATHS = ["/spec.md", "//server/share/spec.md", "C:/spec.md", "C:\\spec.md", "../outside.md",
                 "docs/../spec.md", "docs/../../outside.md", "docs//notes.md", "docs/",
-                "docs\\notes.md", "..\\outside.md"]
+                "docs\\notes.md", "..\\outside.md", "./spec.md", "docs/./notes.md", ".", "C:spec.md",
+                "docs/notes.md:1"]
 REPOSITORY_DOCUMENT = {"id": "api", "repo": "https://example.com/team/service",
                        "commit": "0123456789abcdef0123456789abcdef01234567",
                        "paths": ["docs/requirements.md", "docs/decisions"]}
@@ -25,6 +26,7 @@ class Parsing(HelperTestCase):
             "not TOML": b"format = = 1",
             "a key twice": b"format = 1\nformat = 1\n",
             "not UTF-8": b'format = 1\n[plan]\ngoal = "\xff"\n',
+            "byte order mark": b"\xef\xbb\xbf" + to_toml(sample_plan()).encode("utf-8"),
         }
         for name, content in cases.items():
             for stage in STAGES:
@@ -41,12 +43,12 @@ class Fields(HelperTestCase):
         (None, {"format": 2}, []),
         (None, {"format": "1"}, []),
         (None, {"format": True}, []),
+        (None, {"format": 1.0}, []),
         (None, {"extra": 1}, []),
         (None, {"input": REMOVE}, []),
         ("plan", {"id": REMOVE}, []),
         ("plan", {"id": 5}, []),
         ("plan", {"goal": REMOVE}, []),
-        ("plan", {"goal": ""}, []),
         ("plan", {"goal": 5}, []),
         ("plan", {"label": 5}, []),
         ("plan", {"status": "draft"}, []),
@@ -61,12 +63,10 @@ class Fields(HelperTestCase):
         ("readings", {"role": "subject"}, ["app", "readings"]),
         ("app", {"role": "source"}, []),
         ("readings", {"description": REMOVE}, ["readings"]),
-        ("readings", {"description": ""}, ["readings"]),
         ("readings", {"path": "runs/readings"}, ["readings"]),
         ("quality", {"id": REMOVE}, []),
         ("quality", {"id": ["quality"]}, []),
         ("quality", {"goal": REMOVE}, ["quality"]),
-        ("quality", {"goal": ""}, ["quality"]),
         ("quality", {"goal": 5}, ["quality"]),
         ("quality", {"depends": ["setup"]}, ["quality"]),
         ("quality", {"parent": ["area"]}, ["quality"]),
@@ -80,7 +80,6 @@ class Fields(HelperTestCase):
         ("quality", {"gate": [1]}, ["quality"]),
         ("quality.look", {"id": REMOVE}, []),
         ("quality.look", {"description": REMOVE}, ["quality.look"]),
-        ("quality.look", {"description": ""}, ["quality.look"]),
         ("quality.look", {"verification": REMOVE}, ["quality.look"]),
         ("quality.look", {"verification": "manual"}, ["quality.look"]),
         ("quality.look", {"evidence": "A note."}, ["quality.look"]),
@@ -108,14 +107,28 @@ class Fields(HelperTestCase):
                 with self.subTest(item=item, change=change, stage=stage):
                     self.assert_invalid(workspace, stage, "field", *ids)
 
+    def test_empty_text(self):
+        """In every text field but IDs, which test_empty_ids covers."""
+        cases = [("plan", "goal", []), ("plan", "label", []), ("notes", "path", ["notes"]),
+                 ("readings", "description", ["readings"]), ("quality", "goal", ["quality"]),
+                 ("quality", "parent", ["quality"]), ("quality", "state_from", ["quality"]),
+                 ("quality.look", "description", ["quality.look"]),
+                 ("quality.facts", "rubric", ["quality.facts"])]
+        for item, field, ids in cases:
+            for text in ("", "   "):
+                workspace = self.workspace(edited(sample_plan(), item, **{field: text}))
+                for stage in STAGES:
+                    with self.subTest(item=item, field=field, text=text, stage=stage):
+                        self.assert_invalid(workspace, stage, "field", *ids)
+
     def test_missing_tables(self):
         # Without documents, requirement references have nothing to point at.
-        # Without tasks, a key is missing and no leaf is active either.
+        # Without tasks no leaf is active. The empty or missing key may be named too.
         cases = [("plan", REMOVE, "field", ()),
                  ("documents", REMOVE, "field", ("reference",)),
                  ("documents", [], "field", ("reference",)),
-                 ("task", REMOVE, ("field", "dependency"), ()),
-                 ("task", [], ("field", "dependency"), ())]
+                 ("task", REMOVE, "dependency", ("field",)),
+                 ("task", [], "dependency", ("field",))]
         for table, value, codes, also in cases:
             workspace = self.workspace(edited(sample_plan(), None, **{table: value}))
             for stage in STAGES:
@@ -160,9 +173,10 @@ class Ids(HelperTestCase):
 
     def test_empty_ids(self):
         for item in ("plan", "notes", "readings", "quality", "quality.look"):
-            with self.subTest(item):
-                workspace = self.workspace(edited(sample_plan(), item, id=""))
-                self.assert_invalid(workspace, "final", ("field", "id"))
+            for item_id in ("", "   "):
+                with self.subTest(item, item_id=item_id):
+                    workspace = self.workspace(edited(sample_plan(), item, id=item_id))
+                    self.assert_invalid(workspace, "final", ("field", "id"))
 
     def test_safe_ids(self):
         # "draft" and "v2" are reserved only in plan IDs.
@@ -257,10 +271,18 @@ class Documents(HelperTestCase):
                 with self.subTest(name, stage=stage):
                     self.assert_valid(self.workspace(content), stage)
 
+    def test_full_commit_hashes(self):
+        for commit in ("0123456789ABCDEF0123456789abcdef01234567", "a" * 64, "0aF1" * 16):
+            with self.subTest(commit):
+                document = {**REPOSITORY_DOCUMENT, "commit": commit}
+                self.assert_valid(self.workspace(with_document(document)), "structure")
+
     def test_incomplete_or_mixed_repository_document(self):
         changes = [{"repo": None}, {"commit": None}, {"paths": None}, {"path": "spec.md"},
-                   {"repo": ""}, {"paths": []}, {"paths": "docs"}, {"paths": [1]},
-                   {"commit": "main"}, {"commit": "v1.0"}, {"commit": "0123456"}]
+                   {"repo": ""}, {"repo": "   "}, {"paths": []}, {"paths": "docs"}, {"paths": [1]},
+                   {"commit": "main"}, {"commit": "v1.0"}, {"commit": "0123456"},
+                   *({"commit": commit} for commit in ("a" * 39, "a" * 41, "a" * 63, "a" * 65,
+                                                       "g" * 40, "a" * 40 + "\n"))]
         for change in changes:
             document = {**REPOSITORY_DOCUMENT, **change}
             document = {key: value for key, value in document.items() if value is not None}
