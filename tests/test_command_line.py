@@ -6,8 +6,8 @@ import subprocess
 import sys
 
 from support import (OTHER_HASH, PLAN_ID, SAFE_IDS, SCRIPT, UNSAFE_IDS, UNSAFE_PLAN_IDS,
-                     HelperTestCase, code, edited, make_plan, run_helper, sample_plan, task,
-                     to_toml)
+                     HelperTestCase, code, edited, make_plan, run_helper, sample_plan, snapshot,
+                     task, to_toml)
 
 PLAN_ID_COMMANDS = {
     "approve-structure": ("--hash", OTHER_HASH),
@@ -91,16 +91,22 @@ class MissingThings(HelperTestCase):
         self.assertEqual(["draft: not approved"], result.lines)
 
     def test_folder_that_does_not_match_the_plan_id(self):
-        workspace = self.workspace()
-        shutil.copytree(workspace.folder, workspace.root / "plans/other")
-        hashes = workspace.hashes
-        for command, sha256 in (("approve-structure", hashes.structure), ("approve-plan", hashes.plan)):
-            with self.subTest(command):
-                result = run_helper(command, "other", "--hash", sha256, "--root", workspace.root)
-                self.assertEqual(1, result.exit_code)
-                self.assertTrue(result.errors, result.stderr)
-        self.assertFalse((workspace.root / "plans/other/draft/structure-approval.toml").exists())
-        self.assertFalse((workspace.root / "plans/other/v1").exists())
+        # The folder is plans/demo/plan. A last part alone or other case isn't enough.
+        for plan_id in ("demo/other", "plan", "more/demo/plan", "Demo/Plan"):
+            workspace = self.workspace()
+            self.approve_structure(workspace)
+            workspace.save(edited(sample_plan(), "plan", id=plan_id))
+            before = snapshot(workspace.root)
+            for name, run in {
+                "approve-structure": lambda: self.approve_structure(workspace),
+                "approve-plan": lambda: self.approve_plan(workspace),
+                "check": lambda: self.check(workspace),
+                "check --structure": lambda: self.check(workspace, "--structure"),
+            }.items():
+                with self.subTest(name, plan_id=plan_id):
+                    # An outdated structure approval is a fair second report.
+                    self.assert_error(run(), "id", plan_id, also=("approval",))
+            self.assertEqual(before, snapshot(workspace.root))
 
 
 class WrongCommandLines(HelperTestCase):
@@ -125,9 +131,17 @@ class WrongCommandLines(HelperTestCase):
             ("check",),
             ("check", PLAN_ID, "--version"),
             ("check", PLAN_ID, "--version", "one"),
+            ("check", PLAN_ID, "--version", "0"),
+            ("check", PLAN_ID, "--version", "-1"),
+            ("check", PLAN_ID, "--version=-1"),
+            ("check", PLAN_ID, "--structure", "--version", "1"),
             ("check", PLAN_ID, "--unknown"),
         ]:
             self.assert_wrong(*arguments)
+
+    def test_no_command(self):
+        self.assert_wrong()
+        self.assertEqual(2, run_helper().exit_code)
 
     def test_malformed_hashes(self):
         for command in ("approve-structure", "approve-plan"):

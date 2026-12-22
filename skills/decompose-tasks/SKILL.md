@@ -118,13 +118,12 @@ Use TOML 1.0 syntax, because Python versions before 3.15 reject anything newer. 
 
 Check your own work against the rubric first, but don't call that an independent review. The guidance explains [who can review](references/task-decomposition-guidance.md#who-reviews).
 
-**If the host can start a separate session or agent,** start one without this conversation's history. If it can't, offer the owner a short request to paste into a new session or give to a colleague. Include:
+**If the host can start a separate session or agent,** start one without this conversation's history. If it can't, offer the owner two short requests to paste into a new session or give to a colleague. Send them one at a time, because a reviewer who gets every path at once tends to open them all before writing anything.
 
-- The paths of the requirements, the draft `plan.toml`, the rubric for this pass and the format reference.
-- The same limit on what to open as in [Before you start](#before-you-start).
-- The order of work. First list the obligations from the requirements in writing. Only then open `review.md`, which sits beside the plan, and use it to judge the reasons given for exclusions, dependencies and departures. Then give each rubric entry a level with evidence and the smallest correction. Change no files.
+1. Give only the paths of the requirements. Ask for a written list of every obligation, with its section, and wait for it.
+2. Then give the paths of the draft `plan.toml`, `review.md`, the rubric for this pass and the format reference. Ask for a level for each rubric entry, with evidence and the smallest correction. The notes are for judging the reasons given for exclusions, dependencies and departures.
 
-Don't tell the reviewer what you expect or which parts worried you.
+If you can't send the same reviewer a second request, start another and include the first one's list. In both requests, set the same limit on what to open as in [Before you start](#before-you-start), and ask the reviewer to change no files. Don't say what you expect or which parts worried you.
 
 Fix every level 0 finding and have the affected entries checked again. If a fix needs the owner's decision, ask for that decision before asking for approval. Record in `review.md` who reviewed, the hash of the draft they reviewed, their findings and what you changed, so that a later session knows. If no independent review took place, continue to the stop and say so there.
 
