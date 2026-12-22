@@ -1,0 +1,64 @@
+format = 1
+
+[plan]
+id = "reports/source-comparison"
+goal = "Check a report against the material it summarizes."
+
+[[documents]]
+id = "brief"
+path = "brief.md"
+
+[[input]]
+id = "report"
+role = "subject"
+description = "One report with citations."
+
+[[input]]
+id = "readings"
+role = "source"
+description = "The source files and their identifiers for this report."
+
+[[task]]
+id = "references"
+goal = "Citations can be resolved."
+
+[[task.criterion]]
+id = "references.resolve"
+description = "Every citation ID occurs in the source index."
+requirements = ["brief:citations"]
+verification = "code"
+
+[[task]]
+id = "accuracy"
+goal = "The report preserves numerical findings."
+gate = ["accuracy.support"]
+
+[[task.criterion]]
+id = "accuracy.support"
+description = "The score is the share of numerical claims that match their cited passage in value, unit and direction. A claim whose citation does not resolve is unsupported. A report with no numerical claims scores zero."
+requirements = ["brief:support"]
+verification = "judge"
+rubric = "rubrics/support.toml"
+pass_mark = 1.0
+
+[[task]]
+id = "synthesis"
+goal = "Assess the comparison of findings."
+depends_on = ["accuracy"]
+
+[[task.criterion]]
+id = "synthesis.quality"
+description = "Score how clearly the report distinguishes agreement from disagreement, with supporting examples."
+requirements = ["brief:synthesis"]
+verification = "judge"
+rubric = "rubrics/synthesis.toml"
+
+[[task]]
+id = "figures"
+goal = "Make the information in figures available as text."
+
+[[task.criterion]]
+id = "figures.text"
+description = "An editor confirms equivalent text for every figure or records that no figures are present."
+requirements = ["brief:accessibility"]
+verification = "review"
