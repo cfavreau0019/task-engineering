@@ -119,7 +119,9 @@ Check your own work against the rubric first, but don't call that an independent
 
 The review is part of each pass, so arrange it before you stop for approval.
 
-**If the host can start a separate session or agent,** start one without this conversation's history. Don't ask the owner first or offer it as an option. If the host can't, or doesn't allow it, offer the owner two short requests to paste into a new session or give to a colleague. Send them one at a time, because a reviewer who gets every path at once tends to open them all before writing anything.
+**If the host can start a separate session or agent,** start one without this conversation's history. Don't ask the owner first or offer it as an option. If the host can't, or doesn't allow it, offer the owner two short requests to paste into a new session or give to a colleague.
+
+Always send the two requests separately, and don't mention the draft in the first one. A reviewer who gets every path at once tends to open them all before writing anything, even when told to write first.
 
 1. Give only the paths of the requirements. Ask for a written list of every obligation, with its section, and wait for it.
 2. Then give the paths of the draft `plan.toml`, `review.md`, the rubric for this pass and the format reference. Ask for a level for each rubric entry, with evidence and the smallest correction. The notes are for judging the reasons given for exclusions, dependencies and departures.
