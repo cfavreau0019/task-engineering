@@ -123,6 +123,7 @@ The [plan format](skills/decompose-tasks/references/task-plan-format.md) defines
 
 - **Tested in Claude Code only, on claude-opus-5-5.** The skill is plain text and one Python script, so other hosts may work, but none has been tried.
 - **Plans vary between runs.** Two runs on the same brief found the same obligations but split the tasks differently, and differed in what had to pass before a person was asked to confirm. Read the prerequisites before you approve.
+- **A plan can settle an open question without saying so.** In trials, some goals quietly decided something the brief left open. Look for this before you approve.
 - **The independent review helps but misses things.** Two reviewers of the same draft didn't always find the same problems. If the agent can't start a separate reviewer, it gives you requests to pass on to someone else.
 - **Approval is a record, not a signature.** The files show what was approved and when, but not by whom.
 - **The helper doesn't warn about newer TOML syntax.** Python 3.15 accepts some that older versions reject. The skill avoids it, but take care if you edit a plan by hand.
