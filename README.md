@@ -107,7 +107,7 @@ entries              waits for start
 
 "Valid" means well formed. It doesn't mean that the plan is good.
 
-The skill runs these commands for you. You can run them yourself, from any folder:
+The skill runs these commands for you. To run them yourself, start in the folder that contains `plans/`:
 
 ```text
 python PATH/TO/decompose-tasks/scripts/task_plan.py --help
