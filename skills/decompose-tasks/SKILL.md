@@ -128,7 +128,11 @@ Always send the two requests separately, and don't mention the draft in the firs
 
 If you can't send the same reviewer a second request, start another and include the first one's list. In both requests, set the same limit on what to open as in [Before you start](#before-you-start), and ask the reviewer to change no files. Don't say what you expect or which parts worried you.
 
-Fix every level 0 finding and have the affected entries checked again, until none is at level 0. If a fix needs the owner's decision, ask for that decision before asking for approval. Record in `review.md` who reviewed, the hash of the draft they reviewed, their findings and what you changed, so that a later session knows. If no independent review took place, continue to the stop and say so there.
+Fix every level 0 finding and have the affected entries checked again, until none is at level 0. If a fix needs the owner's decision, ask for that decision before asking for approval.
+
+When the plan revises an approved version, compare the draft with that version before you stop. Outside what the changed obligations affect, the only edits allowed are fixes for level 0 findings. Put everything else back as it was approved, and report the finding to the owner instead, even if the better wording is small and obvious.
+
+Record in `review.md` who reviewed, the hash of the draft they reviewed, their findings and what you changed, so that a later session knows. If no independent review took place, continue to the stop and say so there.
 
 ## What to tell the owner at each stop
 
@@ -166,5 +170,5 @@ Version folders are never edited. Work in the draft.
 
 1. Run `check PLAN_ID`. If the draft is missing, copy `plan.toml`, `review.md` and `structure-approval.toml` unchanged from the latest intact version into `draft/`, and run `check PLAN_ID --structure` to see whether that approval still applies. If a draft exists and matches no version, it may hold unfinished work, so ask before replacing it.
 2. List each changed obligation. The version's `documents/` folder has the text as approved, to compare with the current files. For repository documents, compare the two commits.
-3. Change only the tasks and criteria those obligations affect. Keep an ID while its meaning is the same, so results stay comparable. Give a new meaning a new ID, and don't reuse a retired one. If a review finds a fault in a part the change doesn't touch, fix it only if it is at level 0. Report anything less to the owner and leave that part as approved.
+3. Change only the tasks and criteria those obligations affect. Keep an ID while its meaning is the same, so results stay comparable. Give a new meaning a new ID, and don't reuse a retired one.
 4. If only criteria or gates changed, the structure approval is still current and you can go straight to pass 2. Any other change, including any edit to a requirements document's text, needs both approvals again.
