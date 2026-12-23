@@ -39,7 +39,6 @@ python "SKILL_DIR/scripts/task_plan.py" validate "WORKSPACE/plans/PLAN_ID/draft/
 python "SKILL_DIR/scripts/task_plan.py" validate "WORKSPACE/plans/PLAN_ID/draft/plan.toml" --stage final --root "WORKSPACE"
 python "SKILL_DIR/scripts/task_plan.py" check PLAN_ID --root "WORKSPACE"
 python "SKILL_DIR/scripts/task_plan.py" check PLAN_ID --structure --root "WORKSPACE"
-python "SKILL_DIR/scripts/task_plan.py" check PLAN_ID --version N --root "WORKSPACE"
 ```
 
 The two approve commands are under [Approvals](#approvals).
@@ -103,12 +102,12 @@ verification = "code"
 requirements = ["brief:Section name"]
 ```
 
-Use TOML 1.0 syntax, because Python versions before 3.15 reject anything newer. Keep an inline table on one line with no trailing comma, and don't use the `\e` or `\x` escapes. Save the file as UTF-8 without a byte order mark.
+Use TOML 1.0 syntax, because Python versions before 3.15 reject anything newer.
 
 ## Pass 2: criteria
 
 1. Run `check PLAN_ID --structure`. Continue only if it prints `current`, unless the owner asked in advance to [approve both at once](#approvals).
-2. Follow the guidance's [second review](references/task-decomposition-guidance.md#second-review--what-counts-as-success). Add criteria and any explicit gates to the active leaves. Consider what each criterion gives when a source is missing or unreadable, or when the check can't be set up. Unless a requirement says otherwise, the result is inconclusive, so don't word a criterion so that it passes by default.
+2. Follow the guidance's [second review](references/task-decomposition-guidance.md#second-review--what-counts-as-success). Add criteria and any explicit gates to the active leaves. Consider what each criterion gives when something is missing. If the submission lacks an output that the requirements call for, the criterion fails. The result is inconclusive only when the evaluator lacks the evidence or setup to decide, such as a comparison source that is missing or unreadable. Don't word a criterion so that either case passes by default.
 3. Leave everything else in `plan.toml` as it is. The structure approval covers every other field, including the wording of a goal, and the contents of the documents. If the structure turns out to be wrong, explain why, change it and return to the pass 1 stop.
 4. Update the coverage in `review.md`. Run `validate` with `--stage final` and fix every error.
 5. [Arrange a review](#independent-review) with the criteria rubric.
@@ -120,14 +119,20 @@ Check your own work against the rubric first, but don't call that an independent
 
 The review is part of each pass, so arrange it before you stop for approval.
 
-**If the host can start a separate session or agent,** start one without this conversation's history. Don't ask the owner first or offer it as an option. If the host can't, or doesn't allow it, offer the owner two short requests to paste into a new session or give to a colleague. Send them one at a time, because a reviewer who gets every path at once tends to open them all before writing anything.
+**If the host can start a separate session or agent,** start one without this conversation's history. Don't ask the owner first or offer it as an option. If the host can't, or doesn't allow it, offer the owner two short requests to paste into a new session or give to a colleague.
+
+Always send the two requests separately, and don't mention the draft in the first one. A reviewer who gets every path at once tends to open them all before writing anything, even when told to write first.
 
 1. Give only the paths of the requirements. Ask for a written list of every obligation, with its section, and wait for it.
 2. Then give the paths of the draft `plan.toml`, `review.md`, the rubric for this pass and the format reference. Ask for a level for each rubric entry, with evidence and the smallest correction. The notes are for judging the reasons given for exclusions, dependencies and departures.
 
 If you can't send the same reviewer a second request, start another and include the first one's list. In both requests, set the same limit on what to open as in [Before you start](#before-you-start), and ask the reviewer to change no files. Don't say what you expect or which parts worried you.
 
-Fix every level 0 finding and have the affected entries checked again, until none is at level 0. If a fix needs the owner's decision, ask for that decision before asking for approval. Record in `review.md` who reviewed, the hash of the draft they reviewed, their findings and what you changed, so that a later session knows. If no independent review took place, continue to the stop and say so there.
+Fix every level 0 finding and have the affected entries checked again, until none is at level 0. If a fix needs the owner's decision, ask for that decision before asking for approval.
+
+When the plan revises an approved version, compare the draft with that version before you stop. Outside what the changed obligations affect, the only edits allowed are fixes for level 0 findings. Put everything else back as it was approved, and report the finding to the owner instead, even if the better wording is small and obvious.
+
+Record in `review.md` who reviewed, the hash of the draft they reviewed, their findings and what you changed, so that a later session knows. If no independent review took place, continue to the stop and say so there.
 
 ## What to tell the owner at each stop
 
@@ -138,7 +143,7 @@ End your turn with this reply, and wait.
 - A short coverage summary. At the second stop, describe what each task must meet to pass, and any gates.
 - Gaps: obligations left out or only partly covered, conflicts, assumptions and open questions.
 - Whether an independent review took place and by whom, every level 1 finding, any entry left unresolved, and any correction that wasn't checked again.
-- For a revision, what changed since the approved version.
+- For a revision, what changed since the approved version. Name every task and criterion that was added, removed or reworded, and say why.
 - The full hash, copied from the latest validation: `structure_sha256` at the first stop, `plan_sha256` at the second.
 - The decision you need: approve the structure so that criteria can be written, or approve the finished plan.
 
