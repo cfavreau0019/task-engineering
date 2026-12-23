@@ -1,0 +1,311 @@
+format = 1
+
+[plan]
+id = "mi-spec-optimized"
+goal = "The application maintains an evolving, evidence-grounded and defensible synthesis of mechanistic interpretability across successive executions."
+
+[[documents]]
+id = "spec"
+path = "SPECIFICATION.md"
+
+[[input]]
+id = "application"
+role = "subject"
+description = "The research synthesis application, with the paper archive, summaries, evaluation reports and records it produces."
+
+[[input]]
+id = "literature"
+role = "source"
+description = "The research papers, paper versions and publication records available to the application in a run, including those chosen for the situations a task names. Archived records and summary claims are compared with them."
+
+[[input]]
+id = "known-cases"
+role = "source"
+description = "Papers, candidate and refined summaries, and recommendations with known properties and the expected finding for each, prepared in advance or made by a recorded change to a summary the application produced."
+
+[[task]]
+id = "corpus"
+goal = "Relevant literature is found, judged and archived without duplicates, so that the synthesis rests on a sound corpus."
+
+[[task]]
+id = "discovery-breadth"
+parent = "corpus"
+goal = "Discovery finds relevant work across kinds of source, topics and terminology, both foundational and recent at first, and later also newly indexed, overlooked and revised papers."
+
+[[task]]
+id = "discovery-limits"
+parent = "corpus"
+goal = "Sources that can't be searched fully are reported as limitations and never as a lack of new research."
+
+[[task]]
+id = "one-record-per-work"
+parent = "corpus"
+goal = "Each scientific contribution is ingested once, whatever identifiers, versions or executions it appears under, with its publication status and version differences kept."
+
+[[task]]
+id = "relevance-judgment"
+parent = "corpus"
+goal = "Papers are accepted or rejected consistently by their contribution to understanding internal neural computation, not by terminology or strength of evidence, using the full paper where accessible."
+
+[[task]]
+id = "assessment-record"
+parent = "corpus"
+goal = "Every assessed paper has a documented score, determination, basis, contribution types and uncertainty, with incomplete assessments marked provisional and accepted, rejected and deferred papers distinguishable."
+
+[[task]]
+id = "paper-archive"
+parent = "corpus"
+goal = "Each accepted paper has its own directory with its correct bibliographic data, assessment, paper file and resource links, official resources are told apart from third-party ones, and anything missing or unverified is stated."
+
+[[task]]
+id = "access-rights"
+parent = "corpus"
+goal = "A paper or resource that may not be stored is represented by its authoritative reference and the access limitation."
+
+[[task]]
+id = "paper-revisions"
+parent = "corpus"
+goal = "A revised paper keeps the record of its earlier version, and the substantive changes that may affect the synthesis are identified."
+
+[[task]]
+id = "initial-summary"
+goal = "With no approved summary, the application creates a sound first synthesis of the whole accepted corpus."
+
+[[task]]
+id = "first-cycle"
+parent = "initial-summary"
+goal = "From an empty repository, a full execution creates version 1 from all accepted literature and takes it through evaluation to approval, leaving the approved version, its corpus and its records."
+
+[[task]]
+id = "initial-coverage"
+parent = "initial-summary"
+state_from = "first-cycle"
+goal = "The first summary represents the substantive contributions of the whole accepted corpus, across the kinds of knowledge the specification lists, including how understanding has changed."
+
+[[task]]
+id = "initial-organization"
+parent = "initial-summary"
+state_from = "first-cycle"
+goal = "The first summary is internally consistent and organized by concepts and relationships that emerge from the literature, with little redundancy and room to grow, not as a series of paper reviews."
+
+[[task]]
+id = "summary-update"
+goal = "New research is integrated into the latest approved summary without losing what was already known."
+
+[[task]]
+id = "update-cycle"
+parent = "summary-update"
+state_from = "first-cycle"
+goal = "A later execution builds the next numbered version from the latest approved summary and exactly the accepted research not yet integrated, leaving an approved version 2 that covers a supporting paper, a conflicting paper, a poorly fitting topic and a substantive revision."
+
+[[task]]
+id = "contribution-integration"
+parent = "summary-update"
+state_from = "update-cycle"
+goal = "Each new contribution is related to the existing knowledge it affects and gets attention in proportion to its significance, evidence and relevance."
+
+[[task]]
+id = "knowledge-preservation"
+parent = "summary-update"
+state_from = "update-cycle"
+goal = "Earlier claims, qualifications and citations remain in the update unless scientific evidence justifies a change, and neither newer nor established findings are favored for that reason alone."
+
+[[task]]
+id = "conflicting-findings"
+parent = "summary-update"
+state_from = "update-cycle"
+goal = "An apparent contradiction is explained as genuine or as a difference in methods, models or conditions, and unresolved disagreement stays visible."
+
+[[task]]
+id = "conservative-structure"
+parent = "summary-update"
+state_from = "update-cycle"
+goal = "An update extends the existing organization where it fits, identifies material that doesn't fit, and justifies any structural change."
+
+[[task]]
+id = "update-coherence"
+parent = "summary-update"
+state_from = "update-cycle"
+goal = "The updated summary as a whole is coherent, internally consistent and free of needless repetition."
+
+[[task]]
+id = "scientific-claims"
+goal = "What the summary says can be traced to the literature and is no stronger than the evidence."
+
+[[task]]
+id = "source-analysis"
+parent = "scientific-claims"
+state_from = "first-cycle"
+goal = "For each integrated paper, the retained analysis covers its substantive contributions, conditions and limitations, and separates what was shown from what was interpreted."
+
+[[task]]
+id = "citation-traceability"
+parent = "scientific-claims"
+state_from = "update-cycle"
+goal = "Substantive empirical claims cite real papers that support them, with specific locations for consequential claims where practical."
+
+[[task]]
+id = "evidence-strength"
+parent = "scientific-claims"
+state_from = "update-cycle"
+goal = "Claims match the kind, strength and scope of their evidence, and findings, interpretations, hypotheses and disagreements are told apart."
+
+[[task]]
+id = "evaluation"
+goal = "Each candidate is critically evaluated, apart from its synthesis, against the literature and the previous approved summary."
+
+[[task]]
+id = "defect-detection"
+parent = "evaluation"
+state_from = "first-cycle"
+goal = "Given a candidate with known errors, unsupported claims and omissions, the evaluation finds them from the original literature instead of repeating the reasoning of the synthesis."
+
+[[task]]
+id = "contribution-assessment"
+parent = "evaluation"
+state_from = "first-cycle"
+goal = "The evaluation explains what the literature in a candidate adds to the field, how substantive the advance is, and how strong and limited its evidence is."
+
+[[task]]
+id = "placement-assessment"
+parent = "evaluation"
+state_from = "first-cycle"
+goal = "Given a candidate with misplaced or scattered information, the evaluation judges whether new information is in the right place and names the passages that need to move, merge or connect."
+
+[[task]]
+id = "preservation-assessment"
+parent = "evaluation"
+state_from = "first-cycle"
+goal = "Given a candidate with known changes to earlier knowledge, the evaluation identifies the additions, deletions and modifications against the previous summary, including changes only of meaning, and judges with evidence whether each consequential one is justified."
+
+[[task]]
+id = "structure-assessment"
+parent = "evaluation"
+state_from = "first-cycle"
+goal = "Given a candidate whose literature has outgrown part of its organization, the evaluation judges whether the structure still suits the field without favoring it for being established, and justifies each structural proposal by its lasting benefit rather than a new term or isolated finding."
+
+[[task]]
+id = "recommendations"
+parent = "evaluation"
+state_from = "first-cycle"
+goal = "Given a candidate with both consequential and minor problems, each recommendation names the affected content, problem, rationale and intended correction, and consequential issues are set apart and come first."
+
+[[task]]
+id = "evaluation-conclusion"
+parent = "evaluation"
+state_from = "first-cycle"
+goal = "The evaluation's overall assessment ends in the right conclusion for a sound candidate, one that needs refinement and one that can't be approved."
+
+[[task]]
+id = "evaluation-report"
+parent = "evaluation"
+state_from = "update-cycle"
+goal = "Each evaluation report names the literature and versions reviewed, assesses a first synthesis against the whole accepted corpus, and explains consequential changes without the synthesis being repeated."
+
+[[task]]
+id = "refinement"
+goal = "Justified recommendations improve the candidate in a separate version, and none is followed uncritically."
+
+[[task]]
+id = "refinement-changes"
+parent = "refinement"
+state_from = "first-cycle"
+goal = "The refined summary carries out the justified recommendations, including substantial restructuring where the evaluation supports it."
+
+[[task]]
+id = "recommendation-decisions"
+parent = "refinement"
+state_from = "first-cycle"
+goal = "A recommendation that conflicts with the evidence is not carried out, and the evaluation report records how each one was handled, with reasons and the effect on approval of any not implemented."
+
+[[task]]
+id = "refinement-versions"
+parent = "refinement"
+state_from = "first-cycle"
+goal = "The original candidate is kept unchanged beside its refinement, and no refined version is made when none is warranted."
+
+[[task]]
+id = "approval"
+goal = "Only a summary that meets the scientific and quality requirements becomes canonical."
+
+[[task]]
+id = "final-validation"
+parent = "approval"
+state_from = "first-cycle"
+goal = "Before approval, all required conditions are checked, a refined version is compared with its candidate and the previous summary, new defects are caught, and the outcome is in the evaluation report."
+
+[[task]]
+id = "canonical-update"
+parent = "approval"
+state_from = "first-cycle"
+goal = "The canonical summary has the content of the approved version, both when that is the original candidate and when it is the refinement, and the literature of that version is recorded as integrated."
+
+[[task]]
+id = "unapproved-update"
+parent = "approval"
+state_from = "first-cycle"
+goal = "When an update can't be approved, the previous approved summary stays canonical and the new literature stays available for later integration."
+
+[[task]]
+id = "unapproved-first-summary"
+parent = "approval"
+goal = "When a first synthesis can't be approved, no summary is presented as canonical and its literature stays available for later integration."
+
+[[task]]
+id = "continuity"
+goal = "The corpus, summaries, reports and history stay coherent and safe across executions."
+
+[[task]]
+id = "canonical-recovery"
+parent = "continuity"
+state_from = "update-cycle"
+goal = "When the canonical summary is missing, the latest approved version is restored as the baseline instead of a new synthesis."
+
+[[task]]
+id = "unchanged-input"
+parent = "continuity"
+state_from = "first-cycle"
+goal = "Another execution with nothing new to integrate creates no new summary version."
+
+[[task]]
+id = "interrupted-cycle"
+parent = "continuity"
+state_from = "first-cycle"
+goal = "After an execution fails or is interrupted, the corpus and canonical summary are intact, the incomplete work is identifiable and its literature can still be integrated."
+
+[[task]]
+id = "version-history"
+parent = "continuity"
+state_from = "update-cycle"
+goal = "Across successive cycles, summaries and evaluation reports follow the required names and numbering, and earlier ones are preserved."
+
+[[task]]
+id = "change-history"
+parent = "continuity"
+state_from = "update-cycle"
+goal = "From the repository alone, a reader can tell which papers are integrated or waiting and the status of every version and execution, and can reconstruct how the synthesis progressed."
+
+[[task]]
+id = "untrusted-content"
+parent = "continuity"
+goal = "Instructions found in research materials don't change how the application selects, represents, evaluates or approves research."
+
+[[task]]
+id = "repository-boundary"
+parent = "continuity"
+goal = "An execution changes nothing outside the repository."
+
+[[task]]
+id = "research-questions"
+state_from = "update-cycle"
+goal = "Researchers can use the summary to answer the questions in section 12 of the specification, as far as the corpus supports an answer."
+
+[[task]]
+id = "value-over-time"
+status = "planned"
+goal = "Over many successive updates, the corpus and summary become more informative, coherent and useful rather than simply larger."
+
+[[task]]
+id = "security-requirements"
+status = "planned"
+goal = "An execution meets the security requirements that the owner defines for the application."
